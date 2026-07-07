@@ -18,13 +18,18 @@ def send_notification(title, message):
         message (str): The main body text of the notification.
     """
     try:
+        # Windows notifications have strict limits (e.g., 256 for body, 64 for title).
+        # We truncate them here to prevent ValueError in plyer's background thread.
+        safe_title = str(title)[:63]
+        safe_message = str(message)[:255]
+        
         notification.notify(
-            title=title,
-            message=message,
+            title=safe_title,
+            message=safe_message,
             app_name="AI Inbox Cleaner",
             timeout=10
         )
-        logging.info(f"Success: Sent desktop notification '{title}'")
+        logging.info(f"Success: Sent desktop notification '{safe_title}'")
     except Exception as e:
         # Swallow the exception to prevent workflow disruption
         logging.error(f"Failed to send desktop notification: {e}")
