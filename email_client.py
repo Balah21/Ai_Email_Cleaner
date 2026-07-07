@@ -50,15 +50,17 @@ def get_mailbox():
 
 def fetch_unread_emails():
     """
-    Connects to the IMAP server and fetches unread emails.
+    Connects to the IMAP server and fetches unread emails from the last 10 days.
     
     Returns:
         list: A list of parsed email objects.
     """
+    import datetime
     emails = []
     try:
+        ten_days_ago = datetime.date.today() - datetime.timedelta(days=10)
         with get_mailbox() as mailbox:
-            for msg in mailbox.fetch(AND(seen=False), limit=10):
+            for msg in mailbox.fetch(AND(seen=False, date_gte=ten_days_ago), limit=10):
                 emails.append(msg)
     except Exception as e:
         logging.error(f"Failed to fetch emails: {e}")
