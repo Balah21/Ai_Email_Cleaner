@@ -22,7 +22,7 @@ else:
     raise ValueError("GEMINI_API_KEY is not set in .env")
 
 # Initialize the model
-model = genai.GenerativeModel('gemini-2.0-flash')
+model = genai.GenerativeModel('gemini-2.0-flash-lite')
 
 
 def analyze_email(email_data):
