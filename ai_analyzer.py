@@ -1,7 +1,7 @@
 """
 AI Analyzer Module
 
-This module connects to the Gemini AI API to analyze incoming emails.
+This module connects to the Groq API to analyze incoming emails.
 It parses the sender, subject, and body, and returns a structured JSON 
 object containing classifications such as priority, category, and deadlines.
 """
@@ -9,25 +9,25 @@ object containing classifications such as priority, category, and deadlines.
 import os
 import json
 import logging
-import google.generativeai as genai
+from groq import Groq
 from dotenv import load_dotenv
 
 load_dotenv()
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
+if GROQ_API_KEY:
+    client = Groq(api_key=GROQ_API_KEY)
 else:
-    raise ValueError("GEMINI_API_KEY is not set in .env")
+    raise ValueError("GROQ_API_KEY is not set in .env")
 
-# Initialize the model
-model = genai.GenerativeModel('gemini-2.0-flash-lite')
+# Initialize the model (using Llama 3.1 8B as the lightweight model)
+MODEL_NAME = 'llama-3.1-8b-instant'
 
 
 def analyze_email(email_data):
     """
-    Sends the email data to Gemini for analysis and returns a structured dictionary.
+    Sends the email data to Groq for analysis and returns a structured dictionary.
     
     Args:
         email_data (dict): A dictionary containing email 'subject', 'body', etc.
@@ -81,12 +81,24 @@ Return JSON only.
 """
     
     try:
-        response = model.generate_content(prompt)
-        raw_text = response.text.strip()
+        response = client.chat.completions.create(
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
+            ],
+            model=MODEL_NAME,
+            temperature=0.0,
+            response_format={"type": "json_object"}
+        )
+        raw_text = response.choices[0].message.content.strip()
         
         # In case the model still outputs markdown blocks, strip them
         if raw_text.startswith("```json"):
             raw_text = raw_text[7:]
+        elif raw_text.startswith("```"):
+            raw_text = raw_text[3:]
         if raw_text.endswith("```"):
             raw_text = raw_text[:-3]
             
